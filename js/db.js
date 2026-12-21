@@ -9,7 +9,7 @@ export function openDB(){
   request.onupgradeneeded=()=>{const db=request.result;for(const name of STORES)if(!db.objectStoreNames.contains(name))db.createObjectStore(name,{keyPath:"id"});};
   request.onsuccess=()=>{const db=request.result;db.onversionchange=()=>{db.close();dbPromise=null;};resolve(db);};
   request.onerror=()=>{dbPromise=null;reject(request.error);};
-  request.onblocked=()=>reject(new Error("La base de données est utilisée dans un autre onglet. Ferme les autres fenêtres de MON FITNESS puis réessaie."));
+  request.onblocked=()=>{dbPromise=null;reject(new Error("La base de données est utilisée dans un autre onglet. Ferme les autres fenêtres de MON FITNESS puis réessaie."));};
  });
  return dbPromise;
 }
