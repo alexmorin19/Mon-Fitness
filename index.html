@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mon Fitness">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Mon Fitness</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151d30;--panel2:#1d2940;--text:#f4f6fb;--muted:#9ba8bf;--accent:#a3e635;--line:#2b3850}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#10192c 0,#0b1020 42%);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 16px calc(88px + env(safe-area-inset-bottom));max-width:680px;margin-inline:auto}
+header{padding:18px 2px 14px;display:flex;justify-content:space-between;align-items:center}h1{font-size:26px;margin:0;font-weight:850;letter-spacing:-.7px}h2{font-size:20px;margin:8px 0 14px}h3{margin:0 0 5px;font-size:16px}.sub{color:var(--muted);font-size:13px}.pill{border:1px solid #43536b;color:var(--accent);border-radius:99px;padding:7px 10px;font-size:11px;font-weight:800;letter-spacing:.5px}
+.hero{background:linear-gradient(135deg,#26394a,#17283a 55%,#1d302d);border:1px solid #3b4b58;border-radius:22px;padding:19px;margin:8px 0 20px}.hero .eyebrow{color:var(--accent);font-size:11px;font-weight:800;letter-spacing:1.2px}.hero h2{font-size:25px;margin:7px 0}.hero p{color:#c3cfda;margin:0 0 16px;font-size:14px;line-height:1.45}
+button{border:0;font:inherit;cursor:pointer}.primary{background:var(--accent);color:#17210a;font-weight:850;border-radius:13px;padding:13px 17px;width:100%}.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px 13px}.tabs{position:fixed;bottom:0;left:0;right:0;background:#101827f2;backdrop-filter:blur(16px);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:10px 8px calc(10px + env(safe-area-inset-bottom));z-index:5}.tab{background:none;color:var(--muted);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 12px}.tab b{font-size:19px}.tab.active{color:var(--accent)}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0 20px}.stat,.card,.exercise{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:14px}.stat strong{font-size:25px;display:block}.stat span{color:var(--muted);font-size:12px}.workout{display:flex;justify-content:space-between;align-items:center;gap:12px}.workout .tag{font-size:11px;color:var(--accent);font-weight:800}.workout p{color:var(--muted);font-size:13px;margin:4px 0 0}.workout button{background:var(--panel2);color:var(--text);border-radius:10px;padding:9px 12px;font-weight:700}
+.list{display:grid;gap:9px}.exercise{display:flex;gap:12px;align-items:center}.num{width:32px;height:32px;border-radius:10px;background:#29384b;color:var(--accent);display:grid;place-items:center;font-weight:800;flex:none}.exercise .info{flex:1}.exercise small{color:var(--muted)}.check{width:28px;height:28px;border:1px solid #52617a;border-radius:9px;background:transparent;color:#0b1020;font-weight:900}.check.done{background:var(--accent);border-color:var(--accent)}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.muted{color:var(--muted)}.hidden{display:none!important}.progress{height:8px;border-radius:99px;background:#2a354a;overflow:hidden;margin:12px 0}.progress>i{display:block;height:100%;background:var(--accent);width:0}
+input{width:100%;background:#0e1728;border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--text);font:inherit;margin:5px 0 12px}label{font-size:13px;color:var(--muted)}.timer{font-size:38px;font-weight:850;text-align:center;margin:15px}.note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:18px}
+</style>
+</head>
+<body>
+<header><div><h1>MON FITNESS</h1><div class="sub">Musculation · Volley · Progression</div></div><span class="pill">À TON RYTHME</span></header>
+<main id="app"></main>
+<nav class="tabs">
+<button class="tab active" data-tab="home"><b>⌂</b>Accueil</button>
+<button class="tab" data-tab="sessions"><b>▦</b>Séances</button>
+<button class="tab" data-tab="progress"><b>↗</b>Progression</button>
+<button class="tab" data-tab="settings"><b>⚙</b>Réglages</button>
+</nav>
+<script>
+const plans={
+ A:{name:"Haut du corps",focus:"Pectoraux · épaules · abdos",time:"15–20 min",items:[["Pompes classiques","3 × 8–12"],["Pompes épaules (pike)","3 × 6–10"],["Gainage","3 × 30–40 sec"],["Crunchs","3 × 15–20"]]},
+ B:{name:"Dos & bras",focus:"Dos · biceps · sangle abdominale",time:"15–20 min",items:[["Rowing avec sac à dos","3 × 10–12"],["Curl biceps avec sac","3 × 10–12"],["Superman","3 × 12–15"],["Bicycle crunch","3 × 20"]]},
+ C:{name:"Jambes & stabilité",focus:"Jambes · fessiers · mollets",time:"15–20 min",items:[["Squats","3 × 12–15"],["Fentes arrière","3 × 8–10 / jambe"],["Extensions mollets","3 × 15–20"],["Pont fessier","3 × 12–15"]]}
+};
+const store={get(){try{return JSON.parse(localStorage.getItem("monfitness")||"{}")}catch{return {}}},save(x){localStorage.setItem("monfitness",JSON.stringify(x))}};
+let data=store.get(),tab="home",active=null,checks=[];
+const app=document.getElementById("app");
+const today=()=>new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
+function completed(){return data.completed||[]}
+function start(id){active=id;checks=plans[id].items.map(()=>false);tab="sessions";render()}
+function finish(){if(!data.completed)data.completed=[];data.completed.push({id:active,date:new Date().toISOString()});store.save(data);active=null;tab="progress";render()}
+function render(){
+ document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+ if(active){renderWorkout();return}
+ if(tab==="home") app.innerHTML=`<section class="hero"><div class="eyebrow">TA ROUTINE · ${today().toUpperCase()}</div><h2>Un peu aujourd'hui,<br>plus fort demain.</h2><p>Des séances courtes à la maison pour compléter le volley, sans y passer des heures.</p><button class="primary" onclick="start('A')">Lancer la séance A →</button></section>
+ <h2>Ton suivi</h2><div class="cards"><div class="stat"><strong>${completed().length}</strong><span>Séances terminées</span></div><div class="stat"><strong>3</strong><span>Séances disponibles</span></div></div>
+ <h2>Les séances</h2><div class="list">${Object.entries(plans).map(([id,p])=>`<div class="card workout"><div><div class="tag">SÉANCE ${id}</div><h3>${p.name}</h3><p>${p.time} · ${p.focus}</p></div><button onclick="start('${id}')">Démarrer</button></div>`).join("")}</div>
+ <p class="note">Conseil : garde au moins un jour de récupération entre les séances sollicitant les mêmes muscles. Évite de fatiguer les jambes la veille d'un match.</p>`;
+ if(tab==="sessions") app.innerHTML=`<h2>Mes séances</h2><p class="sub">Choisis une séance selon ton énergie et ton planning volley.</p><div class="list">${Object.entries(plans).map(([id,p])=>`<div class="card"><div class="tag">SÉANCE ${id} · ${p.time}</div><h3>${p.name}</h3><p class="sub">${p.focus}</p><p class="sub">${p.items.map(x=>x[0]+" ("+x[1]+")").join(" · ")}</p><button class="primary" onclick="start('${id}')">Commencer</button></div>`).join("")}</div>`;
+ if(tab==="progress"){let n=completed().length;app.innerHTML=`<h2>Ma progression</h2><div class="cards"><div class="stat"><strong>${n}</strong><span>Entraînements validés</span></div><div class="stat"><strong>${new Set(completed().map(x=>x.date.slice(0,10))).size}</strong><span>Jours actifs</span></div></div><div class="card"><h3>Historique</h3>${n?completed().slice().reverse().map(x=>`<p class="sub">✓ Séance ${x.id} — ${new Date(x.date).toLocaleDateString("fr-FR")}</p>`).join(""):'<p class="sub">Tes séances terminées apparaîtront ici. À toi de jouer !</p>'}</div><p class="note">La progression se construit avec la régularité. Augmente progressivement les répétitions ou la charge du sac lorsque les séries deviennent faciles.</p>`}
+ if(tab==="settings") app.innerHTML=`<h2>Réglages</h2><div class="card"><h3>Temps de repos</h3><label>Durée entre les séries (secondes)</label><input id="rest" type="number" min="15" max="180" value="${data.rest||45}"><button class="primary" onclick="saveRest()">Enregistrer</button></div><div class="card" style="margin-top:12px"><h3>Réinitialiser le suivi</h3><p class="sub">Supprime l'historique des séances de cet appareil.</p><button class="secondary" onclick="resetData()">Effacer l'historique</button></div><p class="note">Tes données restent enregistrées localement dans ce navigateur sur ton iPhone.</p>`;
+}
+function renderWorkout(){let p=plans[active],done=checks.filter(Boolean).length;app.innerHTML=`<button class="secondary" onclick="active=null;render()">← Retour</button><div style="margin-top:18px"><div class="tag" style="color:var(--accent);font-size:11px;font-weight:800">SÉANCE ${active}</div><h2>${p.name}</h2><p class="sub">${p.focus} · ${p.time}</p><div class="progress"><i style="width:${done/p.items.length*100}%"></i></div><p class="sub">${done} / ${p.items.length} exercices terminés</p></div><div class="list">${p.items.map((x,i)=>`<div class="exercise"><div class="num">${i+1}</div><div class="info"><h3>${x[0]}</h3><small>${x[1]}</small></div><button class="check ${checks[i]?'done':''}" onclick="toggle(${i})">${checks[i]?'✓':''}</button></div>`).join("")}</div><div style="margin-top:16px"><button class="secondary" style="width:100%" onclick="restTimer()">⏱ Lancer le repos (${data.rest||45} s)</button><div id="timer" class="timer hidden"></div></div><button class="primary" style="margin-top:16px" ${done!==p.items.length?'disabled style="opacity:.45"':''} onclick="finish()">Valider ma séance</button><p class="note">Fais 2–3 minutes d'échauffement avant de commencer. Garde une technique propre et arrête si tu ressens une douleur.</p>`}
+function toggle(i){checks[i]=!checks[i];renderWorkout()}
+function saveRest(){data.rest=Math.max(15,Math.min(180,Number(document.getElementById("rest").value)||45));store.save(data);render()}
+function resetData(){if(confirm("Effacer tout l'historique ?")){data.completed=[];store.save(data);render()}}
+let timerInterval;
+function restTimer(){let el=document.getElementById("timer"),s=data.rest||45;el.classList.remove("hidden");clearInterval(timerInterval);el.textContent=s+" s";timerInterval=setInterval(()=>{s--;el.textContent=s>0?s+" s":"C'est reparti !";if(s<=0)clearInterval(timerInterval)},1000)}
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{active=null;tab=b.dataset.tab;render()}));
+render();
+if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script>
+</body></html>
