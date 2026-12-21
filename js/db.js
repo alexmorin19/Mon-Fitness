@@ -22,9 +22,9 @@ export async function clear(store){const db=await openDB();const tx=db.transacti
 export async function exportAll(){const data={};for(const store of STORES)data[store]=await all(store);return{schemaVersion:1,app:"MON FITNESS",exportedAt:new Date().toISOString(),data};}
 export async function importAll(payload){
  if(!payload||payload.schemaVersion!==1||!payload.data||typeof payload.data!=="object")throw new Error("Format de sauvegarde non reconnu.");
- for(const store of STORES)if(!Array.isArray(payload.data[store]))throw new Error("Sauvegarde incomplète : données "+store+" absentes.");
+ for(const store of STORES){if(!Array.isArray(payload.data[store]))throw new Error("Sauvegarde incomplète : données "+store+" absentes.");for(const item of payload.data[store])if(!item||typeof item.id!=="string")throw new Error("Entrée invalide dans "+store+".");}
  const db=await openDB(),tx=db.transaction(STORES,"readwrite");
- for(const store of STORES){const objectStore=tx.objectStore(store);objectStore.clear();for(const item of payload.data[store]){if(!item||typeof item.id!=="string")throw new Error("Entrée invalide dans "+store+".");objectStore.put(item);}}
+ for(const store of STORES){const objectStore=tx.objectStore(store);objectStore.clear();for(const item of payload.data[store])objectStore.put(item);}
  return new Promise((resolve,reject)=>{tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error("Restauration annulée"));});
 }
 export const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
