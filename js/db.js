@@ -1,0 +1,12 @@
+const DB_NAME="mon-fitness-v2";const DB_VERSION=1;
+const STORES=["exercises","workouts","programs","history","active","settings"];
+let dbPromise;
+export function openDB(){if(dbPromise)return dbPromise;dbPromise=new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{const db=req.result;for(const name of STORES){if(!db.objectStoreNames.contains(name))db.createObjectStore(name,{keyPath:"id"});}};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});return dbPromise;}
+export async function all(store){const db=await openDB();return new Promise((resolve,reject)=>{const r=db.transaction(store).objectStore(store).getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);});}
+export async function get(store,id){const db=await openDB();return new Promise((resolve,reject)=>{const r=db.transaction(store).objectStore(store).get(id);r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error);});}
+export async function put(store,value){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction(store,"readwrite");tx.objectStore(store).put(value);tx.oncomplete=()=>resolve(value);tx.onerror=()=>reject(tx.error);});}
+export async function remove(store,id){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction(store,"readwrite");tx.objectStore(store).delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}
+export async function clear(store){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction(store,"readwrite");tx.objectStore(store).clear();tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}
+export async function exportAll(){const out={schemaVersion:1,exportedAt:new Date().toISOString(),data:{}};for(const s of STORES)out.data[s]=await all(s);return out;}
+export async function importAll(payload){if(!payload||payload.schemaVersion!==1||!payload.data)throw new Error("Format de sauvegarde non reconnu.");for(const s of STORES){if(!Array.isArray(payload.data[s]))continue;await clear(s);for(const item of payload.data[s])await put(s,item);}return true;}
+export const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
