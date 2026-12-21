@@ -20,6 +20,23 @@ const fmtTime=s=>String(Math.floor(Math.max(0,s)/60)).padStart(2,"0")+":"+String
 const safeNumber=(v,f=0)=>Number.isFinite(Number(v))?Number(v):f;
 function toast(message){const n=document.createElement("div");n.className="toast";n.textContent=message;document.body.append(n);setTimeout(()=>n.remove(),2400);}
 function nav(){document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.nav===page));}
+async function migrateLegacyV1(){
+ const current=await get("settings","main");if(current?.legacyMigrated)return;
+ let legacy={};try{legacy=JSON.parse(localStorage.getItem("monfitness")||"{}")||{};}catch{}
+ const prefs={id:"main",theme:current?.theme||"dark",defaultRest:current?.defaultRest??safeNumber(legacy.rest,60),sound:current?.sound??true,legacyMigrated:true};
+ await put("settings",prefs);
+ const existingWorkouts=await all("workouts");
+ if(!existingWorkouts.length){
+  const legacyPlans=[
+   {id:"legacy-A",name:"Haut du corps",category:"Maison",description:"Séance importée de MON FITNESS V1 · Pectoraux, épaules et abdos.",items:[["Pompes classiques",3,10,"reps"],["Développé épaules avec sac à dos",3,10,"reps"],["Gainage",3,35,"time"],["Crunchs",3,15,"reps"]]},
+   {id:"legacy-B",name:"Dos & bras",category:"Maison",description:"Séance importée de MON FITNESS V1 · Dos, biceps et sangle abdominale.",items:[["Rowing avec sac à dos",3,10,"reps"],["Curl biceps avec sac",3,10,"reps"],["Superman",3,12,"reps"],["Bicycle crunch",3,20,"reps"]]},
+   {id:"legacy-C",name:"Jambes & stabilité",category:"Maison",description:"Séance importée de MON FITNESS V1 · Jambes, fessiers et mollets.",items:[["Squats",3,13,"reps"],["Fentes arrière",3,9,"reps"],["Extensions mollets",3,15,"reps"],["Pont fessier",3,12,"reps"]]}
+  ];
+  const exercises=await all("exercises");
+  for(const plan of legacyPlans){const items=[];for(const [name,sets,target,type] of plan.items){let ex=exercises.find(x=>x.name.toLowerCase()===name.toLowerCase());if(!ex){ex={id:uid(),name,muscle:"À préciser",equipment:"Poids du corps / sac à dos",type,groups:"",instructions:"Consigne à compléter selon ton préparateur.",description:"Exercice importé de la bibliothèque V1.",category:"Maison",difficulty:"Intermédiaire",source:"Import V1",favorite:false,mediaData:"",mediaType:"",videoUrl:"",createdAt:new Date().toISOString()};await put("exercises",ex);exercises.push(ex);}items.push({exerciseId:ex.id,sets,target,rest:prefs.defaultRest,weight:0,note:""});}await put("workouts",{id:plan.id,name:plan.name,category:plan.category,description:plan.description,items,legacy:true,updatedAt:new Date().toISOString()});}
+ }
+ if(Array.isArray(legacy.completed)){for(const entry of legacy.completed){const id=String(entry.id||"").toUpperCase(),name=({A:"Haut du corps",B:"Dos & bras",C:"Jambes & stabilité"})[id]||("Ancienne séance "+id);const date=entry.date||new Date().toISOString();const duplicate=(await all("history")).some(h=>h.legacyDate===date&&h.legacyPlan===id);if(!duplicate)await put("history",{id:uid(),name,startedAt:date,finishedAt:date,duration:18*60,status:"completed",legacyPlan:id,legacyDate:date,notes:"Historique importé de la V1. Le détail des séries n’était pas enregistré dans cette version.",exercises:[]});}}
+}
 async function seed(){if((await all("exercises")).length)return;for(const [name,muscle,equipment,type,groups,instructions,category] of starter)await put("exercises",{id:uid(),name,muscle,equipment,type,groups,instructions,description:"",category,difficulty:"Intermédiaire",source:"Bibliothèque",favorite:false,mediaData:"",mediaType:"",videoUrl:"",createdAt:new Date().toISOString()});}
 async function render(){nav();if(page==="home")return home();if(page==="exercises")return exercises();if(page==="workouts")return workouts();if(page==="programs")return programs();if(page==="history")return history();if(page==="settings")return settings();}
 function modal(html){modalRoot.innerHTML='<div class="modal-backdrop" data-backdrop><section class="modal">'+html+'</section></div>';modalRoot.querySelector("[data-backdrop]").addEventListener("click",e=>{if(e.target.dataset.backdrop!==undefined)closeModal();});}
@@ -76,7 +93,7 @@ if(a==="export")return exportBackup();if(a==="import")return $("#importFile").cl
 document.addEventListener("input",e=>{if(e.target.id==="exerciseSearch"){searchTerm=e.target.value;const pos=e.target.selectionStart;exercises().then(()=>{const n=$("#exerciseSearch");n?.focus();n?.setSelectionRange(pos,pos);});}});
 $("#settingsBtn").addEventListener("click",async()=>{page="settings";await render();});
 $("#themeToggle").addEventListener("click",async()=>{settingsCache.theme=document.documentElement.dataset.theme==="dark"?"light":"dark";await put("settings",{...settingsCache,id:"main"});applyTheme(settingsCache.theme);});
-document.addEventListener("change",async e=>{if(e.target.id==="importFile"&&e.target.files[0]){try{const parsed=JSON.parse(await e.target.files[0].text());if(confirm("Restaurer cette sauvegarde ? Les données locales seront remplacées.")){await importAll(parsed);toast("Sauvegarde restaurée");await render();}}catch(err){alert("Sauvegarde invalide : "+err.message);}e.target.value="";}});
+document.addEventListener("change",async e=>{if(e.target.id==="importFile"&&e.target.files[0]){try{const parsed=JSON.parse(await e.target.files[0].text());if(confirm("Restaurer cette sauvegarde ? Les données locales seront remplacées.")){await importAll(parsed);settingsCache=await get("settings","main")||settingsCache;applyTheme(settingsCache.theme);toast("Sauvegarde restaurée");await render();}}catch(err){alert("Sauvegarde invalide : "+err.message);}e.target.value="";}});
 document.addEventListener("visibilitychange",async()=>{if(document.visibilityState==="visible"&&activeWorkout){if(activeWorkout.phase==="rest"&&activeWorkout.restEnd<=Date.now()){activeWorkout.phase="work";await saveActive();trainingScreen();}else if(activeWorkout.phase==="timed"&&activeWorkout.workEnd<=Date.now()){const it=activeWorkout.items[activeWorkout.index];it.results.push({value:it.target,weight:it.weight||0,completedAt:new Date().toISOString(),automatic:true});it.setsDone++;await advanceAfterSet();if(activeWorkout)trainingScreen();}}});
-await seed();settingsCache=await get("settings","main")||{id:"main",theme:"dark",defaultRest:60,sound:true};applyTheme(settingsCache.theme);if(!(await resumeActive()))await render();
+await seed();await migrateLegacyV1();settingsCache=await get("settings","main")||{id:"main",theme:"dark",defaultRest:60,sound:true};applyTheme(settingsCache.theme);if(!(await resumeActive()))await render();
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
