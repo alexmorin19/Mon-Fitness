@@ -1,0 +1,40 @@
+name: Validate MON FITNESS V2
+on:
+  push:
+    branches: [v2-development]
+  pull_request:
+    branches: [main, v2-development]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript modules
+        run: |
+          node --input-type=module --check < js/app.js
+          node --input-type=module --check < js/db.js
+          node --check sw.js
+      - name: Validate manifest and offline assets
+        run: |
+          node -e "JSON.parse(require('fs').readFileSync('manifest.json','utf8'))"
+          node - <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('index.html','utf8');
+          for (const asset of ['./manifest.json','./css/app.css','./js/app.js']) {
+            if (!html.includes(asset)) throw new Error('Missing HTML reference: '+asset);
+          }
+          const sw = fs.readFileSync('sw.js','utf8');
+          for (const asset of ['./index.html','./manifest.json','./css/app.css','./js/app.js','./js/db.js','./icon.svg']) {
+            if (!fs.existsSync(asset.replace(/^\.\//,''))) throw new Error('Missing offline asset: '+asset);
+            if (!sw.includes(asset)) throw new Error('Asset not precached: '+asset);
+          }
+          console.log('Manifest, HTML references and offline assets are valid.');
+          NODE
